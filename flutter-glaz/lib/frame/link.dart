@@ -406,10 +406,16 @@ class FrameLink extends ChangeNotifier {
   Future<void> _bring(BluetoothDevice dev) async {
     if (_device != null) return;
     final d = await BrilliantBluetooth.enableServices(dev);
+
     if (d.state != BrilliantConnectionState.connected) {
       await dev.disconnect();
       throw Exception('the glasses are in update mode');
     }
+
+    // GATT attribute values cannot exceed 512 bytes.
+    d.maxStringLength = min(dev.mtuNow - 3, 512);
+    d.maxDataLength = min(dev.mtuNow - 4, 511);
+
     _remember(dev.remoteId.str);
     _attach(d);
   }
