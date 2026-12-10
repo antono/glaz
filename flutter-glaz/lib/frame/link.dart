@@ -403,16 +403,22 @@ class FrameLink extends ChangeNotifier {
   Future<void> _bringUp(BluetoothDevice dev) =>
       _bringing ??= _bring(dev).whenComplete(() => _bringing = null);
 
-  Future<void> _bring(BluetoothDevice dev) async {
-    if (_device != null) return;
-    final d = await BrilliantBluetooth.enableServices(dev);
-    if (d.state != BrilliantConnectionState.connected) {
-      await dev.disconnect();
-      throw Exception('the glasses are in update mode');
-    }
-    _remember(dev.remoteId.str);
-    _attach(d);
+Future<void> _bring(BluetoothDevice dev) async {
+  if (_device != null) return;
+  final d = await BrilliantBluetooth.enableServices(dev);
+
+  if (d.state != BrilliantConnectionState.connected) {
+    await dev.disconnect();
+    throw Exception('the glasses are in update mode');
   }
+
+  // GATT attribute values cannot exceed 512 bytes.
+  d.maxStringLength = min(dev.mtuNow - 3, 512);
+  d.maxDataLength = min(dev.mtuNow - 4, 511);
+
+  _remember(dev.remoteId.str);
+  _attach(d);
+}
 
   /// Connects again from inside a task, after [release]: the glasses come
   /// back from a reboot (new firmware) and are looked for anew -- the app's
